@@ -50,9 +50,19 @@ def _load_apps() -> list:
 
 
 def _save_apps(apps: list):
+    """Atomically write applications.json — writes to .tmp then renames to prevent corruption."""
     os.makedirs(RESUMES_DIR, exist_ok=True)
-    with open(APPS_FILE, "w", encoding="utf-8") as f:
+    tmp_path = APPS_FILE + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(apps, f, indent=2, ensure_ascii=False)
+    # Safety: never overwrite non-empty data with an empty list
+    if len(apps) == 0 and os.path.exists(APPS_FILE):
+        existing = _load_apps()
+        if len(existing) > 0:
+            os.remove(tmp_path)
+            print("[SAFETY] Blocked overwrite of non-empty applications.json with empty list.", file=sys.stderr)
+            return
+    os.replace(tmp_path, APPS_FILE)
 
 
 def _patch_app(job_id: str, updates: dict):
