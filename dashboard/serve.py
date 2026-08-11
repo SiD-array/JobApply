@@ -30,8 +30,9 @@ DISCOVERY_STATUS = {
 
 def run_discovery_task(limit=3, providers="linkedin,simplify,greenhouse,lever,ashby,workday"):
     global DISCOVERY_STATUS
-    DISCOVERY_STATUS["status"] = "running"
-    DISCOVERY_STATUS["message"] = f"Searching {providers} for entry-level roles..."
+    provider_list = [p.strip() for p in providers.split(",") if p.strip()]
+    DISCOVERY_STATUS["status"]   = "running"
+    DISCOVERY_STATUS["message"]  = f"Scanning {', '.join(provider_list)} for entry-level roles..."
     DISCOVERY_STATUS["last_run"] = time.strftime("%Y-%m-%d %H:%M:%S")
 
     try:
@@ -39,23 +40,25 @@ def run_discovery_task(limit=3, providers="linkedin,simplify,greenhouse,lever,as
         if not os.path.exists(venv_python):
             venv_python = sys.executable
 
+        # --providers takes nargs="+" so each provider must be a separate CLI arg
         cmd = [
             venv_python,
             os.path.join(PROJECT_ROOT, "src", "discover_jobs.py"),
             "--webhook", "none",
-            "--providers", providers,
+            "--providers", *provider_list,
             "--limit", str(limit)
         ]
 
         proc = subprocess.run(cmd, cwd=PROJECT_ROOT, capture_output=True, text=True)
         if proc.returncode == 0:
-            DISCOVERY_STATUS["status"] = "completed"
-            DISCOVERY_STATUS["message"] = "Discovery complete! Jobs sent to n8n & Discord."
+            DISCOVERY_STATUS["status"]  = "completed"
+            DISCOVERY_STATUS["message"] = "Discovery complete. New jobs added — resumes being tailored in background."
         else:
-            DISCOVERY_STATUS["status"] = "error"
-            DISCOVERY_STATUS["message"] = f"Discovery error: {proc.stderr[:120]}"
+            err_detail = (proc.stderr or proc.stdout or "")[:200]
+            DISCOVERY_STATUS["status"]  = "error"
+            DISCOVERY_STATUS["message"] = f"Discovery failed: {err_detail}"
     except Exception as e:
-        DISCOVERY_STATUS["status"] = "error"
+        DISCOVERY_STATUS["status"]  = "error"
         DISCOVERY_STATUS["message"] = str(e)
 
 
