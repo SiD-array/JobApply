@@ -113,6 +113,28 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps(DISCOVERY_STATUS).encode("utf-8"))
 
+        # 5. API: Serve per-job tailored resume PDF
+        elif self.path.startswith("/api/resume/"):
+            import urllib.parse
+            job_id   = urllib.parse.unquote(self.path[len("/api/resume/"):]).strip("/")
+            pdf_path = os.path.join(PROJECT_ROOT, "output_resumes", f"{job_id}_Resume.pdf")
+            if os.path.exists(pdf_path):
+                with open(pdf_path, "rb") as f:
+                    pdf_bytes = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/pdf")
+                self.send_header("Content-Disposition", f'inline; filename="{job_id}_Resume.pdf"')
+                self.send_header("Content-Length", str(len(pdf_bytes)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(pdf_bytes)
+            else:
+                self.send_response(404)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": "Resume PDF not yet compiled"}).encode("utf-8"))
+
         # Static Files
         else:
             super().do_GET()
