@@ -21,4 +21,12 @@ temp_job.json
 output_resumes/*.pdf
 output_resumes/*.json
 .api_cooldowns.json
+.seen_jobs_history.json
+temp_profile_with_projects.json
+source_profile.json
 samples/debug_runs/
+
+# Knowledge Base (private) & Local Data
+knowledge/private/
+data/
+*.db

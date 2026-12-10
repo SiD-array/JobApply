@@ -1,0 +1,24 @@
+# Demo Persona for JobApply (safe to commit — no real PII)
+identity:
+  name: Alex Rivera
+  location: Austin, TX, USA
+  resume_email: alex.rivera@example.com
+  profile_email: alex.rivera.dev@example.com
+  phone: "+1-555-010-0199"
+  linkedin: linkedin.com/in/alex-rivera-demo/
+  github: github.com/alex-rivera-demo
+  portfolio: alex-rivera-demo.github.io
+
+targets:
+  tracks:
+    - aiml
+    - swe
+  locations:
+    - United States
+
+education:
+  - institution: Example University
+    degree: MS Computer Science
+    start: "2024-08"
+    end: "2026-05"
+    gpa: "3.85"
