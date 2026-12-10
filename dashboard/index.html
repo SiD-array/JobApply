@@ -710,54 +710,131 @@
     // Overview Tab
     // ─────────────────────────────────────────────────────────
     function OverviewTab({ applications, counts }) {
-      const total = applications.length;
-      const thisWeek = applications.filter(a => {
+      const total     = applications.length;
+      const tailored  = applications.filter(a => a.tailoring_status === 'done').length;
+      const withPDF   = applications.filter(a => a.pdf_path).length;
+      const thisWeek  = applications.filter(a => {
         const t = new Date(a.created_at || 0).getTime();
         return Date.now() - t < 7 * 86400000;
       }).length;
 
-      const metrics = [
-        { label: 'Total Tracked',      value: total,                 sub: 'All time' },
-        { label: 'Discovered This Week', value: thisWeek,            sub: 'Last 7 days' },
-        { label: 'Applications Sent',   value: counts.Applied || 0,  sub: 'Status: Applied' },
-        { label: 'Active Interviews',   value: counts.Interviewing || 0, sub: 'Status: Interviewing' },
-      ];
+      // Real ATS scores
+      const scoredApps = applications.filter(a => a.match_score > 0);
+      const avgATS     = scoredApps.length > 0
+        ? Math.round(scoredApps.reduce((s, a) => s + a.match_score, 0) / scoredApps.length)
+        : 0;
+      const topScore   = scoredApps.length > 0 ? Math.max(...scoredApps.map(a => a.match_score)) : 0;
+
+      // Time saved: ~45 min per tailored resume (research + rewrite + PDF) vs automated
+      const minutesSaved = tailored * 45;
+      const timeSavedStr = minutesSaved >= 60
+        ? `${Math.round(minutesSaved / 60 * 10) / 10}h`
+        : `${minutesSaved}m`;
+
+      // Pipeline yield = tailoring success rate
+      const yieldPct = total > 0 ? Math.round(tailored / total * 100) : 0;
+
+      // Applied / beyond
+      const applied       = (counts.Applied || 0) + (counts.Interviewing || 0) + (counts.Offer || 0);
+      const successRate   = total > 0 ? Math.round(applied / total * 100) : 0;
+
+      // Source breakdown
+      const sourceFreq = {};
+      applications.forEach(a => {
+        const src = a.source || 'Unknown';
+        sourceFreq[src] = (sourceFreq[src] || 0) + 1;
+      });
+      const sources = Object.entries(sourceFreq).sort((a, b) => b[1] - a[1]);
+      const maxSrc  = sources[0] ? sources[0][1] : 1;
+
+      const statCard = (value, label, sub, accent = '#f1f5f9') => (
+        <div class="card" style={{ padding: '20px 22px' }}>
+          <div style={{ fontSize: '2.1rem', fontWeight: 700, color: accent, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{value}</div>
+          <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748b', marginTop: 5 }}>{label}</div>
+          {sub && <div style={{ fontSize: '0.68rem', color: '#334155', marginTop: 2 }}>{sub}</div>}
+        </div>
+      );
 
       return (
         <div>
           <div class="section-header">
             <h1 class="section-title">Overview</h1>
-            <p class="section-sub">Pipeline metrics and activity summary</p>
+            <p class="section-sub">Real pipeline metrics computed from your application data</p>
           </div>
 
+          {/* Row 1 — volume */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 14 }}>
+            {statCard(total,        'Jobs Tracked',           'All time')}
+            {statCard(thisWeek,     'Discovered This Week',   'Last 7 days')}
+            {statCard(tailored,     'Resumes Tailored',       `${yieldPct}% pipeline yield`)}
+            {statCard(timeSavedStr, 'Est. Time Saved',        `vs. manual at 45 min/app`, '#34d399')}
+          </div>
+
+          {/* Row 2 — quality */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 24 }}>
-            {metrics.map((m, i) => (
-              <div key={i} class="card" style={{ padding: '20px 22px' }}>
-                <div style={{ fontSize: '2.1rem', fontWeight: 700, color: '#f1f5f9', fontVariantNumeric: 'tabular-nums' }}>{m.value}</div>
-                <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748b', marginTop: 5 }}>{m.label}</div>
-                <div style={{ fontSize: '0.68rem', color: '#334155', marginTop: 2 }}>{m.sub}</div>
-              </div>
-            ))}
+            {statCard(avgATS > 0 ? `${avgATS}%` : '—', 'Avg ATS Score', scoredApps.length > 0 ? `${scoredApps.length} scored resumes` : 'Run discovery to score', '#a5b4fc')}
+            {statCard(topScore > 0 ? `${topScore}%` : '—', 'Best ATS Score', topScore > 0 ? 'Highest match achieved' : '—', '#818cf8')}
+            {statCard(applied,           'Applications Sent',     'Status: Applied or beyond')}
+            {statCard(counts.Interviewing || 0, 'Active Interviews', 'Currently interviewing')}
           </div>
 
-          <div class="card" style={{ padding: 24 }}>
-            <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 20 }}>
-              Pipeline Breakdown
-            </div>
-            {ALL_STATUSES.map(s => {
-              const count = counts[s] || 0;
-              const pct = total > 0 ? Math.round(count / total * 100) : 0;
-              const cfg = STATUS_CONFIG[s];
-              return (
-                <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-                  <div style={{ width: 100, fontSize: '0.77rem', color: '#475569', fontWeight: 500 }}>{s}</div>
-                  <div style={{ flex: 1, height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.05)', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', borderRadius: 999, background: cfg.dot, width: `${pct}%`, transition: 'width 0.4s ease' }} />
+          {/* Pipeline funnel */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div class="card" style={{ padding: 24 }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 20 }}>
+                Pipeline Funnel
+              </div>
+              {ALL_STATUSES.map(s => {
+                const count = counts[s] || 0;
+                const pct   = total > 0 ? Math.round(count / total * 100) : 0;
+                const cfg   = STATUS_CONFIG[s];
+                return (
+                  <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+                    <div style={{ width: 90, fontSize: '0.77rem', color: '#475569', fontWeight: 500 }}>{s}</div>
+                    <div style={{ flex: 1, height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+                      <div style={{ height: '100%', borderRadius: 999, background: cfg.dot, width: `${pct}%`, transition: 'width 0.5s ease' }} />
+                    </div>
+                    <div style={{ width: 28, fontSize: '0.77rem', color: '#64748b', textAlign: 'right', fontFamily: 'JetBrains Mono, monospace' }}>{count}</div>
+                    <div style={{ width: 36, fontSize: '0.7rem', color: '#334155', textAlign: 'right', fontFamily: 'JetBrains Mono, monospace' }}>{pct}%</div>
                   </div>
-                  <div style={{ width: 32, fontSize: '0.77rem', color: '#64748b', textAlign: 'right', fontFamily: 'JetBrains Mono, monospace' }}>{count}</div>
+                );
+              })}
+            </div>
+
+            <div class="card" style={{ padding: 24 }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 20 }}>
+                Discovery Sources
+              </div>
+              {sources.length === 0 ? (
+                <div style={{ fontSize: '0.8rem', color: '#334155' }}>No data yet.</div>
+              ) : sources.map(([src, count]) => (
+                <div key={src} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+                  <div style={{ width: 90, fontSize: '0.77rem', color: '#475569', fontWeight: 500 }}>{src}</div>
+                  <div style={{ flex: 1, height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', borderRadius: 999, background: '#6366f1', width: `${Math.round(count / maxSrc * 100)}%`, transition: 'width 0.5s ease' }} />
+                  </div>
+                  <div style={{ width: 28, fontSize: '0.77rem', color: '#64748b', textAlign: 'right', fontFamily: 'JetBrains Mono, monospace' }}>{count}</div>
                 </div>
-              );
-            })}
+              ))}
+
+              {/* Tailoring health */}
+              <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 14 }}>
+                  Tailoring Health
+                </div>
+                {[
+                  { label: 'Tailored + PDF',  value: withPDF,            color: '#34d399' },
+                  { label: 'Tailored (no PDF)', value: tailored - withPDF, color: '#fbbf24' },
+                  { label: 'Failed / Skipped', value: total - tailored,   color: '#475569' },
+                ].map(row => (
+                  <div key={row.label} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                    <div style={{ width: 6, height: 6, borderRadius: '50%', background: row.color, flexShrink: 0 }} />
+                    <div style={{ flex: 1, fontSize: '0.77rem', color: '#475569' }}>{row.label}</div>
+                    <div style={{ fontSize: '0.77rem', color: '#64748b', fontFamily: 'JetBrains Mono, monospace' }}>{row.value}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       );
@@ -767,52 +844,120 @@
     // Insights Tab
     // ─────────────────────────────────────────────────────────
     function InsightsTab({ insights, applications }) {
+      // Keyword frequency
       const allKeywords = applications.flatMap(a => a.matched_keywords || []);
       const freq = {};
       allKeywords.forEach(k => { freq[k] = (freq[k] || 0) + 1; });
-      const topSkills = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8);
-      const maxFreq = topSkills[0] ? topSkills[0][1] : 1;
+      const topSkills = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 12);
+      const maxFreq   = topSkills[0] ? topSkills[0][1] : 1;
+
+      // ATS score distribution
+      const scored     = applications.filter(a => a.match_score > 0);
+      const scoreBands = [
+        { label: '90–100%', min: 90, max: 101, color: '#34d399' },
+        { label: '80–89%',  min: 80, max: 90,  color: '#6366f1' },
+        { label: '70–79%',  min: 70, max: 80,  color: '#fbbf24' },
+        { label: '<70%',    min: 0,  max: 70,  color: '#ef4444' },
+      ].map(b => ({
+        ...b,
+        count: scored.filter(a => a.match_score >= b.min && a.match_score < b.max).length,
+      }));
+      const maxBand = Math.max(...scoreBands.map(b => b.count), 1);
+
+      // Companies with most open roles
+      const companyFreq = {};
+      applications.forEach(a => {
+        const c = a.company || 'Unknown';
+        companyFreq[c] = (companyFreq[c] || 0) + 1;
+      });
+      const topCompanies = Object.entries(companyFreq).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      const maxCo = topCompanies[0] ? topCompanies[0][1] : 1;
 
       return (
         <div>
           <div class="section-header">
-            <h1 class="section-title">Skill Insights</h1>
-            <p class="section-sub">Skills most frequently matched across your discovered job descriptions</p>
+            <h1 class="section-title">Insights</h1>
+            <p class="section-sub">Skill demand, ATS score distribution, and company targeting — derived from your job pool</p>
           </div>
 
-          <div class="card" style={{ padding: 24 }}>
-            {topSkills.length === 0 ? (
-              <div class="empty-state" style={{ padding: '40px 24px' }}>
-                <div style={{ fontSize: '0.85rem', color: '#475569' }}>No skill data yet — run discovery first.</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+            {/* Top matched skills */}
+            <div class="card" style={{ padding: 24 }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16 }}>
+                Most In-Demand Skills
+                <span style={{ marginLeft: 8, color: '#1e293b', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>across {applications.filter(a => (a.matched_keywords||[]).length > 0).length} tailored roles</span>
               </div>
-            ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr>
-                    <th style={{ textAlign: 'left', fontSize: '0.67rem', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#334155', paddingBottom: 12, paddingRight: 16 }}>Skill</th>
-                    <th style={{ textAlign: 'left', fontSize: '0.67rem', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#334155', paddingBottom: 12 }}>Frequency across matched roles</th>
-                    <th style={{ textAlign: 'right', fontSize: '0.67rem', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#334155', paddingBottom: 12, paddingLeft: 16, width: 60 }}>Count</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {topSkills.map(([skill, count], i) => (
-                    <tr key={i}>
-                      <td style={{ padding: '10px 16px 10px 0', borderTop: '1px solid rgba(255,255,255,0.04)', fontSize: '0.8rem', color: '#e2e8f0', fontWeight: 500, whiteSpace: 'nowrap' }}>{skill}</td>
-                      <td style={{ padding: '10px 16px', borderTop: '1px solid rgba(255,255,255,0.04)' }}>
-                        <div style={{ height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.05)' }}>
-                          <div style={{ height: '100%', borderRadius: 999, background: '#6366f1', width: `${Math.round(count / maxFreq * 100)}%` }} />
-                        </div>
-                      </td>
-                      <td style={{ padding: '10px 0 10px 16px', borderTop: '1px solid rgba(255,255,255,0.04)', textAlign: 'right', fontSize: '0.8rem', color: '#64748b', fontFamily: 'JetBrains Mono, monospace' }}>{count}</td>
-                    </tr>
+              {topSkills.length === 0 ? (
+                <div style={{ fontSize: '0.85rem', color: '#475569', padding: '20px 0' }}>No skill data yet — run discovery first.</div>
+              ) : topSkills.map(([skill, count], i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 9 }}>
+                  <div style={{ width: 110, fontSize: '0.78rem', color: '#e2e8f0', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{skill}</div>
+                  <div style={{ flex: 1, height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', borderRadius: 999, background: `hsl(${240 - i * 15}, 60%, 65%)`, width: `${Math.round(count / maxFreq * 100)}%`, transition: 'width 0.5s ease' }} />
+                  </div>
+                  <div style={{ width: 24, fontSize: '0.77rem', color: '#64748b', textAlign: 'right', fontFamily: 'JetBrains Mono, monospace' }}>{count}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* ATS score distribution */}
+            <div class="card" style={{ padding: 24 }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16 }}>
+                ATS Score Distribution
+                <span style={{ marginLeft: 8, color: '#1e293b', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>{scored.length} scored resumes</span>
+              </div>
+              {scored.length === 0 ? (
+                <div style={{ fontSize: '0.85rem', color: '#475569', padding: '20px 0' }}>No scored resumes yet — run discovery to generate ATS scores.</div>
+              ) : (
+                <>
+                  {scoreBands.map(b => (
+                    <div key={b.label} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+                      <div style={{ width: 56, fontSize: '0.77rem', color: b.color, fontWeight: 600, fontFamily: 'JetBrains Mono, monospace' }}>{b.label}</div>
+                      <div style={{ flex: 1, height: 18, borderRadius: 4, background: 'rgba(255,255,255,0.04)', overflow: 'hidden', position: 'relative' }}>
+                        <div style={{ height: '100%', borderRadius: 4, background: b.color, opacity: 0.7, width: `${Math.round(b.count / maxBand * 100)}%`, transition: 'width 0.5s ease' }} />
+                        {b.count > 0 && (
+                          <span style={{ position: 'absolute', left: 8, top: 1, fontSize: '0.7rem', fontWeight: 600, color: '#fff', lineHeight: '16px' }}>{b.count} job{b.count !== 1 ? 's' : ''}</span>
+                        )}
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            )}
+                  <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', gap: 24, fontSize: '0.75rem', color: '#475569' }}>
+                    <div>Avg: <span style={{ color: '#a5b4fc', fontWeight: 600, fontFamily: 'JetBrains Mono, monospace' }}>
+                      {Math.round(scored.reduce((s, a) => s + a.match_score, 0) / scored.length)}%
+                    </span></div>
+                    <div>High: <span style={{ color: '#34d399', fontWeight: 600, fontFamily: 'JetBrains Mono, monospace' }}>
+                      {Math.max(...scored.map(a => a.match_score))}%
+                    </span></div>
+                    <div>Low: <span style={{ color: '#64748b', fontWeight: 600, fontFamily: 'JetBrains Mono, monospace' }}>
+                      {Math.min(...scored.map(a => a.match_score))}%
+                    </span></div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Top companies */}
+          <div class="card" style={{ padding: 24 }}>
+            <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16 }}>
+              Companies with Most Open Roles in Your Pool
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+              {topCompanies.map(([company, count], i) => (
+                <div key={i} style={{ padding: '12px 16px', background: 'rgba(255,255,255,0.02)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#e2e8f0', marginBottom: 3 }}>{company}</div>
+                  <div style={{ fontSize: '0.73rem', color: '#475569' }}>{count} role{count !== 1 ? 's' : ''} tracked</div>
+                  <div style={{ marginTop: 8, height: 3, borderRadius: 999, background: 'rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', borderRadius: 999, background: '#6366f1', width: `${Math.round(count / maxCo * 100)}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       );
     }
+
 
     // ─────────────────────────────────────────────────────────
     // Resumes Tab
