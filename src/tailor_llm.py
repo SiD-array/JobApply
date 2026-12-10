@@ -225,41 +225,15 @@ Description:
             if p not in order:
                 order.append(p)
 
-        last_error = None
-        for p in order:
-            if self._is_on_cooldown(p):
-                print(f"[AI] Skipping provider {p.upper()} (on 2-hour rate-limit/error cooldown)", file=sys.stderr)
-                continue
-            try:
-                raw_response = ""
-                if p == "ollama":
-                    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-                    model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
-                    raw_response = self._call_ollama(prompt, base_url, model)
-                elif p == "groq":
-                    api_key = os.getenv("GROQ_API_KEY")
-                    if not api_key:
-                        raise ValueError("GROQ_API_KEY not found in environment")
-                    raw_response = self._call_groq(prompt, api_key)
-                elif p == "gemini":
-                    api_key = os.getenv("GEMINI_API_KEY")
-                    if not api_key:
-                        raise ValueError("GEMINI_API_KEY not found in environment")
-                    raw_response = self._call_gemini(prompt, api_key)
-                elif p == "openrouter":
-                    api_key = os.getenv("OPENROUTER_API_KEY")
-                    raw_response = self._call_openrouter(prompt, api_key)
-                
-                # Sanitize and validate LLM JSON output
-                validated_data = sanitize_and_validate_resume_json(raw_response, profile)
-                return validated_data
+        from src.llm import LLMClient
 
-            except Exception as e:
-                print(f"[AI WARNING] Resume tailor provider {p.upper()} failed: {e}", file=sys.stderr)
-                self._set_cooldown(p)
-                last_error = e
-
-        raise RuntimeError(f"All resume tailor AI providers failed. Last error: {last_error}")
+        raw_response = LLMClient().complete(
+            [{"role": "user", "content": prompt}],
+            task="tailor",
+            temperature=0.2,
+            max_tokens=3000,
+        )
+        return sanitize_and_validate_resume_json(raw_response, profile)
 
     def _is_on_cooldown(self, provider: str) -> bool:
         if provider == "ollama":

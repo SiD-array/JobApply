@@ -179,35 +179,15 @@ Job Description:
             if p not in order:
                 order.append(p)
 
-        last_error = None
-        for p in order:
-            if self._is_on_cooldown(p):
-                print(f"[AI] Skipping provider {p.upper()} (on 2-hour rate-limit/error cooldown)", file=sys.stderr)
-                continue
-            try:
-                if p == "ollama":
-                    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-                    model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
-                    return self._call_ollama(prompt, base_url, model)
-                elif p == "groq":
-                    api_key = os.getenv("GROQ_API_KEY")
-                    if not api_key:
-                        raise ValueError("GROQ_API_KEY not set")
-                    return self._call_groq(prompt, api_key)
-                elif p == "cerebras":
-                    api_key = os.getenv("CEREBRAS_API_KEY")
-                    if not api_key:
-                        raise ValueError("CEREBRAS_API_KEY not set")
-                    return self._call_cerebras(prompt, api_key)
-                elif p == "openrouter":
-                    api_key = os.getenv("OPENROUTER_API_KEY")
-                    return self._call_openrouter(prompt, api_key)
-            except Exception as e:
-                print(f"[AI WARNING] Cover letter provider {p.upper()} failed: {e}", file=sys.stderr)
-                self._set_cooldown(p)
-                last_error = e
+        from src.llm import LLMClient
 
-        raise RuntimeError(f"All Cover Letter AI providers failed. Last error: {last_error}")
+        raw = LLMClient().complete(
+            [{"role": "user", "content": prompt}],
+            task="cover_letter",
+            temperature=0.3,
+            max_tokens=1500,
+        )
+        return self._parse_json(raw)
 
     def _is_on_cooldown(self, provider: str) -> bool:
         if provider == "ollama":

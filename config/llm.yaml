@@ -1,0 +1,116 @@
+# Unified LLM Gateway Configuration
+# Default provider chain: freellmapi -> groq -> cerebras -> openrouter -> gemini -> ollama
+
+providers:
+  freellmapi:
+    base_url: "http://localhost:3001/v1"
+    api_key_env: "FREELLMAPI_API_KEY"
+    timeout: 45
+    max_retries: 1
+
+  groq:
+    base_url: "https://api.groq.com/openai/v1"
+    api_key_env: "GROQ_API_KEY"
+    timeout: 45
+    max_retries: 1
+
+  cerebras:
+    base_url: "https://api.cerebras.ai/v1"
+    api_key_env: "CEREBRAS_API_KEY"
+    timeout: 45
+    max_retries: 1
+
+  openrouter:
+    base_url: "https://openrouter.ai/api/v1"
+    api_key_env: "OPENROUTER_API_KEY"
+    timeout: 60
+    max_retries: 1
+
+  gemini:
+    base_url: "https://generativelanguage.googleapis.com/v1beta/openai/"
+    api_key_env: "GEMINI_API_KEY"
+    timeout: 60
+    max_retries: 1
+
+  ollama:
+    base_url: "http://localhost:11434/v1"
+    api_key_env: "OLLAMA_API_KEY"
+    default_api_key: "ollama"
+    timeout: 120
+    max_retries: 1
+
+tasks:
+  evaluate:
+    chain:
+      - provider: freellmapi
+        model: "auto:balanced"
+      - provider: groq
+        model: "llama-3.3-70b-versatile"
+      - provider: cerebras
+        model: "llama-3.3-70b"
+      - provider: openrouter
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+      - provider: gemini
+        model: "gemini-2.0-flash"
+      - provider: ollama
+        model: "qwen2.5:7b"
+
+  tailor:
+    chain:
+      - provider: freellmapi
+        model: "auto:smart"
+      - provider: groq
+        model: "llama-3.3-70b-versatile"
+      - provider: cerebras
+        model: "llama-3.3-70b"
+      - provider: openrouter
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+      - provider: gemini
+        model: "gemini-2.0-flash"
+      - provider: ollama
+        model: "qwen2.5:7b"
+
+  cover_letter:
+    chain:
+      - provider: freellmapi
+        model: "auto:smart"
+      - provider: groq
+        model: "llama-3.3-70b-versatile"
+      - provider: cerebras
+        model: "llama-3.3-70b"
+      - provider: openrouter
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+      - provider: gemini
+        model: "gemini-2.0-flash"
+      - provider: ollama
+        model: "qwen2.5:7b"
+
+  insights:
+    chain:
+      - provider: freellmapi
+        model: "auto:balanced"
+      - provider: groq
+        model: "llama-3.3-70b-versatile"
+      - provider: cerebras
+        model: "llama-3.3-70b"
+      - provider: openrouter
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+      - provider: gemini
+        model: "gemini-2.0-flash"
+      - provider: ollama
+        model: "qwen2.5:7b"
+
+  project_bullets:
+    chain:
+      - provider: freellmapi
+        model: "auto:smart"
+      - provider: groq
+        model: "llama-3.3-70b-versatile"
+      - provider: cerebras
+        model: "llama-3.3-70b"
+      - provider: openrouter
+        model: "meta-llama/llama-3.3-70b-instruct:free"
+      - provider: gemini
+        model: "gemini-2.0-flash"
+      - provider: ollama
+        model: "qwen2.5:7b"

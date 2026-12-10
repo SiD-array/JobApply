@@ -102,34 +102,15 @@ Description:
         if self.provider:
             order.append(self.provider)
 
-        for p in ["ollama", "groq", "openrouter"]:
-            if p not in order:
-                order.append(p)
+        from src.llm import LLMClient
 
-        last_error = None
-        for p in order:
-            if self._is_on_cooldown(p):
-                print(f"[AI] Skipping provider {p.upper()} (on 2-hour rate-limit/error cooldown)", file=sys.stderr)
-                continue
-            try:
-                if p == "ollama":
-                    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-                    model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
-                    return self._call_ollama(prompt, base_url, model)
-                elif p == "groq":
-                    api_key = os.getenv("GROQ_API_KEY")
-                    if not api_key:
-                        raise ValueError("GROQ_API_KEY not set")
-                    return self._call_groq(prompt, api_key)
-                elif p == "openrouter":
-                    api_key = os.getenv("OPENROUTER_API_KEY")
-                    return self._call_openrouter(prompt, api_key)
-            except Exception as e:
-                print(f"[AI WARNING] Recruiter evaluator provider {p.upper()} failed: {e}", file=sys.stderr)
-                self._set_cooldown(p)
-                last_error = e
-
-        raise RuntimeError(f"All Recruiter AI providers failed. Last error: {last_error}")
+        raw = LLMClient().complete(
+            [{"role": "user", "content": prompt}],
+            task="evaluate",
+            temperature=0.1,
+            max_tokens=1500,
+        )
+        return self._parse_json(raw)
 
     def _is_on_cooldown(self, provider: str) -> bool:
         if provider == "ollama":

@@ -282,66 +282,18 @@ TARGET JOB DESCRIPTION:
             if p not in order:
                 order.append(p)
 
-        last_err = None
-        for p in order:
-            if self._is_on_cooldown(p):
-                continue
-            try:
-                if p == "ollama":
-                    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-                    model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
-                    url = f"{base_url.rstrip('/')}/v1/chat/completions"
-                    payload = {
-                        "model": model,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt}
-                        ],
-                        "temperature": 0.1,
-                        "response_format": {"type": "json_object"}
-                    }
-                    res = requests.post(url, json=payload, timeout=120)
-                    if res.status_code == 200:
-                        return json.loads(res.json()["choices"][0]["message"]["content"])
-                    raise RuntimeError(f"Ollama Error: {res.text}")
+        from src.llm import LLMClient
 
-                elif p == "groq":
-                    api_key = os.getenv("GROQ_API_KEY")
-                    if not api_key:
-                        raise ValueError("GROQ_API_KEY not set")
-                    url = "https://api.groq.com/openai/v1/chat/completions"
-                    headers = {"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"}
-                    payload = {
-                        "model": "llama-3.3-70b-versatile",
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt}
-                        ],
-                        "temperature": 0.1,
-                        "response_format": {"type": "json_object"}
-                    }
-                    res = requests.post(url, headers=headers, json=payload, timeout=25)
-                    if res.status_code == 200:
-                        return json.loads(res.json()["choices"][0]["message"]["content"])
-                    raise RuntimeError(f"Groq Error: {res.text}")
-
-                elif p == "openrouter":
-                    api_key = os.getenv("OPENROUTER_API_KEY")
-                    url = "https://openrouter.ai/api/v1/chat/completions"
-                    headers = {"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"}
-                    payload = {
-                        "model": "google/gemma-4-31b-it:free",
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt}
-                        ],
-                        "temperature": 0.1,
-                        "response_format": {"type": "json_object"}
-                    }
-                    res = requests.post(url, headers=headers, json=payload, timeout=30)
-                    if res.status_code == 200:
-                        return json.loads(res.json()["choices"][0]["message"]["content"])
-                    raise RuntimeError(f"OpenRouter Error: {res.text}")
+        raw = LLMClient().complete(
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            task="project_bullets",
+            temperature=0.1,
+            max_tokens=1500,
+        )
+        return json.loads(raw)
 
             except Exception as e:
                 print(f"[LLM WARNING] Provider {p.upper()} failed: {e}", file=sys.stderr)
