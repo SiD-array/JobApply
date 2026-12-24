@@ -130,13 +130,30 @@ class KnowledgeStore:
                 target.fact.text = edited_text
             target.fact.status = "verified"
             target.fact.verified_on = dt.date.today().isoformat()
-            self._apply_fact(target.target_file, target.fact)
+            if target.action == "add_skill" or target.target_file == "skills.yaml":
+                self._apply_skill(target.fact)
+            else:
+                self._apply_fact(target.target_file, target.fact)
             target.status = "approved"
             self.save_pending_changes(changes)
             self.append_changelog(f"Approved {target.fact.id} in {target.target_file}")
             self.commit_local(f"kb: approve {target.fact.id}")
             return True
         return False
+
+    def _apply_skill(self, fact: AtomicFact) -> None:
+        skills = self.load_skills()
+        existing_names = {s.name for s in skills}
+        for skill_name in fact.skills:
+            if skill_name not in existing_names:
+                skills.append(
+                    SkillEvidence(
+                        name=skill_name,
+                        category="Cloud/Tools",
+                        fact_ids=[fact.id],
+                    )
+                )
+        self.save_skills(skills)
 
     def _apply_fact(self, target_file: str, fact: AtomicFact) -> None:
         path = self.root / target_file
