@@ -100,7 +100,7 @@ def build_source_profile(store: KnowledgeStore, output_path: str | Path = "sourc
                 "location": exp.location,
                 "start_date": exp.start,
                 "end_date": "Present" if exp.is_current else exp.end,
-                "bullets": verified_bullets,
+                "bullet_points": verified_bullets,
             }
         )
 
@@ -112,7 +112,7 @@ def build_source_profile(store: KnowledgeStore, output_path: str | Path = "sourc
                 "name": proj.name,
                 "tech_stack": proj.tech,
                 "url": proj.live_url or proj.repo or "",
-                "bullets": verified_bullets,
+                "bullet_points": verified_bullets,
             }
         )
 
@@ -127,7 +127,7 @@ def build_source_profile(store: KnowledgeStore, output_path: str | Path = "sourc
         "education": profile.get("education", []),
         "experience": exp_list,
         "projects": proj_list,
-        "skills": [s.name for s in skills if s.fact_ids],
+        "core_skills": [s.name for s in skills if s.fact_ids],
     }
 
     out = Path(output_path)
