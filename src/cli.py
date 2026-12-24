@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from src.knowledge.cli import main as kb_main
 from src.knowledge.store import KnowledgeStore
 from src.llm.client import LLMClient
@@ -48,6 +50,7 @@ def _cmd_apply(jd_path: str, track: str, kb_root: str) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv()
     parser = argparse.ArgumentParser(prog="jobapply", description="JobApply Unified CLI")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
