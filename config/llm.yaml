@@ -56,6 +56,12 @@ tasks:
         model: "qwen2.5:7b"
 
   tailor:
+    writing_allowlist:
+      - "llama-3.3-70b-versatile"
+      - "llama-3.3-70b"
+      - "meta-llama/llama-3.3-70b-instruct:free"
+      - "gemini-2.0-flash"
+      - "qwen2.5:7b"
     chain:
       - provider: freellmapi
         model: "auto:smart"
@@ -71,6 +77,12 @@ tasks:
         model: "qwen2.5:7b"
 
   cover_letter:
+    writing_allowlist:
+      - "llama-3.3-70b-versatile"
+      - "llama-3.3-70b"
+      - "meta-llama/llama-3.3-70b-instruct:free"
+      - "gemini-2.0-flash"
+      - "qwen2.5:7b"
     chain:
       - provider: freellmapi
         model: "auto:smart"

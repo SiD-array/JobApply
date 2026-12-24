@@ -1,0 +1,12 @@
+services:
+  freellmapi:
+    image: ghcr.io/tashfeenahmed/freellmapi:latest
+    container_name: jobapply-freellmapi
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - freellmapi_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  freellmapi_data:

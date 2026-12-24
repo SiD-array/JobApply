@@ -79,7 +79,11 @@ def test_provider_fallback_and_429_cooldown(tmp_path, monkeypatch):
         )
 
     store = CooldownStore(tmp_path / "gw.db")
-    client = LLMClient(cooldown_store=store, client_factory=factory)
+    client = LLMClient(
+        cooldown_store=store,
+        client_factory=factory,
+        health_check_fn=lambda _: True,
+    )
 
     res = client.complete([{"role": "user", "content": "hi"}], task="evaluate", json_schema=EvalOutput)
     assert res.score == 85

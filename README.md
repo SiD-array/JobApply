@@ -159,3 +159,10 @@ python run_pipeline.py --url "https://company.greenhouse.io/job/101" --job sampl
 
 ## 📄 License
 MIT License. Free for personal and commercial use.
+
+---
+
+## 🔒 FreeLLMAPI & Privacy Note
+
+JobApply supports [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) as the first provider in the LLM gateway (`docker compose up -d freellmapi` on `127.0.0.1:3001`).
+- **Privacy**: Requests routed through FreeLLMAPI fan out to third-party free-tier providers, some of which may log or train on inputs. JobApply's PII redaction layer (`src/llm/redact.py`) is mandatory on every outbound call, and users must comply with each provider's terms of service.

@@ -45,6 +45,7 @@ class LLMClient:
         config_path: str | Path = DEFAULT_CONFIG_PATH,
         cooldown_store: CooldownStore | None = None,
         client_factory: Callable[..., Any] | None = None,
+        health_check_fn: Callable[[str], bool] | None = None,
     ) -> None:
         self.config_path = Path(config_path)
         self.config = yaml.safe_load(self.config_path.read_text(encoding="utf-8"))
@@ -52,6 +53,18 @@ class LLMClient:
         self._client_factory = client_factory or (
             lambda **kwargs: OpenAI(**kwargs)
         )
+        self._health_check_fn = health_check_fn or self._default_health_check
+        self._freellmapi_healthy: bool | None = None
+
+    @staticmethod
+    def _default_health_check(base_url: str) -> bool:
+        import httpx
+
+        try:
+            resp = httpx.get(f"{base_url.rstrip('/')}/models", timeout=2.0)
+            return resp.status_code < 500
+        except Exception:  # noqa: BLE001
+            return False
 
     def complete(
         self,
@@ -77,6 +90,14 @@ class LLMClient:
             model = step["model"]
             p_cfg = providers_cfg.get(provider_name, {})
 
+            if provider_name == "freellmapi":
+                if self._freellmapi_healthy is None:
+                    base_url = os.getenv("FREELLMAPI_BASE_URL", p_cfg.get("base_url", ""))
+                    self._freellmapi_healthy = self._health_check_fn(base_url)
+                if not self._freellmapi_healthy:
+                    errors.append("freellmapi: health check failed")
+                    continue
+
             if self.cooldowns.is_cooling_down(provider_name):
                 continue
 
@@ -84,8 +105,13 @@ class LLMClient:
             if not api_key and provider_name != "ollama":
                 continue
 
+            base_url = (
+                os.getenv("FREELLMAPI_BASE_URL", p_cfg["base_url"])
+                if provider_name == "freellmapi"
+                else p_cfg["base_url"]
+            )
             client = self._client_factory(
-                base_url=p_cfg["base_url"],
+                base_url=base_url,
                 api_key=api_key or "ollama",
                 timeout=p_cfg.get("timeout", 45),
                 max_retries=p_cfg.get("max_retries", 1),
@@ -101,6 +127,7 @@ class LLMClient:
                     json_schema=json_schema,
                     temperature=temperature,
                     max_tokens=max_tokens,
+                    writing_allowlist=task_cfg.get("writing_allowlist"),
                 )
                 self.cooldowns.record_success(provider_name)
                 return result
@@ -130,6 +157,7 @@ class LLMClient:
         json_schema: type[T] | None,
         temperature: float,
         max_tokens: int,
+        writing_allowlist: list[str] | None = None,
     ) -> str | T:
         attempt_messages = list(messages)
         max_attempts = 3 if json_schema is not None else 1
@@ -148,6 +176,14 @@ class LLMClient:
             raw_resp = client.chat.completions.with_raw_response.create(**kwargs)
             latency_ms = int((time.perf_counter() - t0) * 1000)
             served_model = raw_resp.headers.get("X-Routed-Via") or model
+            if (
+                provider_name == "freellmapi"
+                and writing_allowlist
+                and served_model not in writing_allowlist
+            ):
+                raise RuntimeError(
+                    f"Served model '{served_model}' not in writing_allowlist"
+                )
             parsed_resp = raw_resp.parse()
             content = parsed_resp.choices[0].message.content or ""
             usage = getattr(parsed_resp, "usage", None)
