@@ -97,6 +97,7 @@ def build_source_profile(store: KnowledgeStore, output_path: str | Path = "sourc
             {
                 "company": exp.org,
                 "role": exp.role,
+                "title": exp.role,
                 "location": exp.location,
                 "start_date": exp.start,
                 "end_date": "Present" if exp.is_current else exp.end,
@@ -110,7 +111,8 @@ def build_source_profile(store: KnowledgeStore, output_path: str | Path = "sourc
         proj_list.append(
             {
                 "name": proj.name,
-                "tech_stack": proj.tech,
+                "tech_stack": ", ".join(proj.tech),
+                "date": proj.date or "",
                 "url": proj.live_url or proj.repo or "",
                 "bullet_points": verified_bullets,
             }

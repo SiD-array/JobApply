@@ -214,9 +214,9 @@ def render_html(profile_data: dict) -> str:
     skills = profile_data.get("core_skills", [])
     if "skill_categories" not in profile_data:
         # Auto-categorize skills if flat array is provided
-        languages = [s for s in skills if s in ['Python', 'Java', 'JavaScript', 'C/C++', 'C#/.NET', 'SQL', 'HTML/CSS', 'C', 'C++']]
-        aiml = [s for s in skills if s in ['Scikit-learn', 'TensorFlow', 'PyTorch', 'XGBoost', 'NumPy', 'Pandas', 'Feature Engineering', 'PCA', 'RUL Modeling']]
-        frameworks = [s for s in skills if s in ['React', 'Node.js', 'FastAPI', 'Streamlit', 'Vite', 'Git', 'GitHub', 'VS Code', 'MATLAB']]
+        languages = [s for s in skills if s in ['Python', 'Java', 'JavaScript', 'TypeScript', 'C/C++', 'C#/.NET', 'SQL', 'HTML/CSS', 'C', 'C++']]
+        aiml = [s for s in skills if s in ['Scikit-learn', 'scikit-learn', 'TensorFlow', 'PyTorch', 'XGBoost', 'LightGBM', 'NumPy', 'Pandas', 'SciPy', 'OpenCV', 'MediaPipe', 'LangGraph', 'Gymnasium', 'Feature Engineering', 'PCA', 'RUL Modeling']]
+        frameworks = [s for s in skills if s in ['React', 'Node.js', 'FastAPI', 'Streamlit', 'Vite', 'Git', 'GitHub', 'VS Code', 'MATLAB', 'Apache ECharts', 'n8n']]
         cloud_db = [s for s in skills if s in ['AWS', 'Firebase', 'MySQL', 'PostgreSQL', 'MongoDB', 'Docker']]
         
         categories = {}

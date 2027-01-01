@@ -52,13 +52,28 @@ def _cmd_apply(jd_path: str, track: str, kb_root: str, render_pdf: bool = False)
         from src.knowledge.updater import build_source_profile
 
         profile_data = build_source_profile(store, "source_profile.json")
-        # Map tailored bullets into experience/project sections by fact_id prefix
-        exp_bullets = [b.text for b in res.bullets if not b.fact_id.startswith("proj-")]
-        proj_bullets = [b.text for b in res.bullets if b.fact_id.startswith("proj-")]
-        if profile_data.get("experience") and exp_bullets:
-            profile_data["experience"][0]["bullet_points"] = exp_bullets
-        if profile_data.get("projects") and proj_bullets:
-            profile_data["projects"][0]["bullet_points"] = proj_bullets
+        bullet_by_id = {b.fact_id: b.text for b in res.bullets}
+
+        # Map tailored bullets to their exact owning experience/project and drop unselected entries
+        exp_map = {e.org: {f.id for f in e.facts} for e in store.load_all_experiences().values()}
+        filtered_exp = []
+        for exp in profile_data.get("experience", []):
+            owned_ids = exp_map.get(exp["company"], set())
+            matched = [bullet_by_id[fid] for fid in owned_ids if fid in bullet_by_id]
+            if matched:
+                exp["bullet_points"] = matched
+                filtered_exp.append(exp)
+        profile_data["experience"] = filtered_exp
+
+        proj_map = {p.name: {f.id for f in p.facts} for p in store.load_all_projects().values()}
+        filtered_proj = []
+        for proj in profile_data.get("projects", []):
+            owned_ids = proj_map.get(proj["name"], set())
+            matched = [bullet_by_id[fid] for fid in owned_ids if fid in bullet_by_id]
+            if matched:
+                proj["bullet_points"] = matched
+                filtered_proj.append(proj)
+        profile_data["projects"] = filtered_proj
 
         out_dir = Path("output_resumes")
         out_dir.mkdir(parents=True, exist_ok=True)
