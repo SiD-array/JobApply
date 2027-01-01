@@ -21,6 +21,7 @@ class TestTailorSafeguards(unittest.TestCase):
             "location": "Austin, TX, USA",
             "email": "alex.rivera@example.com",
             "core_skills": ["Python", "AWS", "FastAPI", "LangGraph"],
+            "education": [{"institution": "Example University", "degree": "MS Computer Science"}],
             "experience": [
                 {
                     "company": "BSH Hausgeräte GmbH (Bosch Group)",
