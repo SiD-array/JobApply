@@ -234,11 +234,10 @@ def render_html(profile_data: dict) -> str:
 
     try:
         from jinja2 import Template
-        template = Template(MY_RESUME_HTML_TEMPLATE)
-        return template.render(**profile_data)
-    except ImportError:
-        # Fallback simple template logic
-        pass
+    except ImportError as exc:
+        raise RuntimeError("jinja2 is required for render_html(); install with `pip install jinja2`") from exc
+    template = Template(MY_RESUME_HTML_TEMPLATE)
+    return template.render(**profile_data)
 
 
 def compile_pdf_playwright(html_content: str, output_pdf_path: str):
