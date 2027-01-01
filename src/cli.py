@@ -34,7 +34,7 @@ def _cmd_doctor() -> int:
     return 0
 
 
-def _cmd_apply(jd_path: str, track: str, kb_root: str) -> int:
+def _cmd_apply(jd_path: str, track: str, kb_root: str, render_pdf: bool = False) -> int:
     jd_file = Path(jd_path)
     if not jd_file.exists():
         print(f"Error: JD file not found: {jd_path}", file=sys.stderr)
@@ -46,6 +46,26 @@ def _cmd_apply(jd_path: str, track: str, kb_root: str) -> int:
     print(f"Deterministic ATS coverage: {res.validation.deterministic_ats_score}%")
     for b in res.bullets:
         print(f"  [{b.fact_id}] {b.text}")
+
+    if render_pdf:
+        from src.generate_pdf import compile_pdf_playwright, render_html
+        from src.knowledge.updater import build_source_profile
+
+        profile_data = build_source_profile(store, "source_profile.json")
+        # Map tailored bullets into experience/project sections by fact_id prefix
+        exp_bullets = [b.text for b in res.bullets if not b.fact_id.startswith("proj-")]
+        proj_bullets = [b.text for b in res.bullets if b.fact_id.startswith("proj-")]
+        if profile_data.get("experience") and exp_bullets:
+            profile_data["experience"][0]["bullet_points"] = exp_bullets
+        if profile_data.get("projects") and proj_bullets:
+            profile_data["projects"][0]["bullet_points"] = proj_bullets
+
+        out_dir = Path("output_resumes")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_pdf = out_dir / f"tailored_{track}_Resume.pdf"
+        html = render_html(profile_data)
+        compile_pdf_playwright(html, str(out_pdf))
+        print(f"Generated PDF: {out_pdf}")
     return 0
 
 
@@ -60,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     apply_p.add_argument("jd_path", help="Path to job description (.json or .txt)")
     apply_p.add_argument("--track", default="aiml", choices=["aiml", "swe", "ds"])
     apply_p.add_argument("--kb-root", default="knowledge/private")
+    apply_p.add_argument("--pdf", action="store_true", help="Compile 1-page tailored PDF into output_resumes/")
 
     sub.add_parser("dashboard", help="Launch local web dashboard")
 
@@ -70,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "doctor":
         return _cmd_doctor()
     if args.cmd == "apply":
-        return _cmd_apply(args.jd_path, args.track, args.kb_root)
+        return _cmd_apply(args.jd_path, args.track, args.kb_root, render_pdf=args.pdf)
     if args.cmd == "dashboard":
         subprocess.run([sys.executable, "dashboard/serve.py"], check=False)
         return 0

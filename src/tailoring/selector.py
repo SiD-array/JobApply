@@ -19,9 +19,31 @@ class RankedFact:
 
 
 def extract_jd_keywords(jd_text: str) -> set[str]:
-    """Extract normalized tokens from a job description."""
-    stop = {"and", "the", "for", "with", "you", "will", "our", "are", "that", "this", "from", "have"}
-    tokens = {t.lower().strip(".,;:()") for t in WORD_RE.findall(jd_text)}
+    """Extract normalized keywords from a job description (plain text or JSON)."""
+    import json
+
+    text = jd_text
+    stripped = jd_text.strip()
+    if stripped.startswith("{"):
+        try:
+            obj = json.loads(stripped)
+            parts = [
+                str(obj.get(k, ""))
+                for k in ("title", "role", "description", "requirements", "skills", "keywords")
+                if obj.get(k)
+            ]
+            if parts:
+                text = " ".join(parts)
+        except json.JSONDecodeError:
+            pass
+
+    stop = {
+        "and", "the", "for", "with", "you", "will", "our", "are", "that", "this", "from", "have",
+        "your", "about", "work", "team", "experience", "years", "role", "build", "building",
+        "using", "such", "into", "their", "they", "them", "who", "what", "when", "where", "how",
+        "all", "can", "may", "must", "should", "able", "strong", "skills", "required", "preferred",
+    }
+    tokens = {t.lower().strip(".,;:()[]{}\"'") for t in WORD_RE.findall(text)}
     return {t for t in tokens if len(t) >= 2 and t not in stop}
 
 
