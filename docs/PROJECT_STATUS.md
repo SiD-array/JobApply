@@ -29,8 +29,52 @@ JobApply is a privacy-first job discovery, evaluation, and zero-fabrication resu
 
 ---
 
-## Verification
+## Verification & Observed Test Results
 
-- **Automated Test Suite**: `22 passed` via `pytest -q` (`tests/test_llm_gateway.py`, `tests/test_knowledge_base.py`, `tests/test_tailoring_phase3.py`, `tests/test_freellmapi.py`, `tests/test_cli.py`, `tests/test_tailor_safeguards.py`).
-- **CLI Diagnostics**: `python -m src.cli doctor` verifies `.env` keys, FreeLLMAPI health, `knowledge/private/`, and `source_profile.json`.
-- **End-to-End Tailoring**: `python -m src.cli apply samples/ai_engineer_job.json --track aiml --pdf` produces a 1-page tailored PDF in `output_resumes/` with 0 Truth Validator violations.
+### 1. Automated Unit & Integration Suite
+- **Command**: `.\myenv\Scripts\pytest.exe -q`
+- **Result**: `22 passed in 23.83s`
+- **Covered Suites**:
+  - `tests/test_llm_gateway.py` (PII redaction before transport, 429 `Retry-After` cooldown & fallback, Pydantic validation 2× retry/repair)
+  - `tests/test_knowledge_base.py` (seed import, pending approval/rejection + `CHANGELOG.md`, staleness checks, `source_profile.json` compilation)
+  - `tests/test_tailoring_phase3.py` (golden tests for `aiml` / `swe` / `ds` tracks, fabricated-number rejection & retry, 1-page fit loop)
+  - `tests/test_freellmapi.py` (FreeLLMAPI `/v1/models` outage fallback, `writing_allowlist` rejection & retry)
+  - `tests/test_cli.py` (`doctor`, `apply` missing-file handling)
+  - `tests/test_tailor_safeguards.py` (JSON sanitization, hallucination guards, resume merge logic)
+
+### 2. CLI Environment Diagnostics
+- **Command**: `.\myenv\Scripts\python.exe -m src.cli doctor`
+- **Observed Output**:
+  ```text
+  JobApply Doctor
+  ----------------------------------------
+    FREELLMAPI_API_KEY: missing
+    GROQ_API_KEY: SET
+    CEREBRAS_API_KEY: missing
+    OPENROUTER_API_KEY: SET
+    FreeLLMAPI (http://localhost:3001/v1): DOWN (will fall back)
+    Knowledge Base (knowledge/private/): OK
+    Compiled source_profile.json: OK
+  ```
+
+### 3. End-to-End Sample Tailoring & PDF Generation
+- **Sample**: `samples/ai_engineer_job.json` (`--track aiml`)
+- **Command**: `.\myenv\Scripts\python.exe -m src.cli apply samples\ai_engineer_job.json --track aiml --pdf`
+- **Observed Output**:
+  ```text
+  Tailored 7 bullets (1 page, 0 violations)
+  Deterministic ATS coverage: 29.4%
+    [bsh-tdms-1] Converted MATLAB TDMS processing pipeline to Python (nptdms, SciPy, NumPy, pandas, openpyxl), unifying merge and Excel-export steps and cutting processing time by 75% (from 2 hours to 30 minutes).
+    [verzeo-2] Built content-based movie recommender over 5,000+ records returning top-5 results in less than 1 second per query, and dashboards cutting manual analysis/reporting effort by 50%.
+    [bsh-tdms-2] Processed 1,000+ TDMS files (average 1.5 GB each) across multi-campaign lab experiments, validating model performance within the ±500 g RMSE target.
+    [bsh-f2c-1] Built Fabric2Care edge CV + IoT wash-cycle recommendation system with MobileNetV3-Small across 81,510 TextileNet images, achieving 82.3% validation accuracy and 100% recall on non-washable items.
+    [proj-cg-1] Cut cost overrun from 412% to 0% via complexity-aware task routing with agentic circuit breakers achieving 100% budget-enforcement accuracy across 50+ iterations at 0.06 ms latency.
+    [proj-rna-1] Analyzed 5 TCGA tumor types (801 samples, 20,531 genes) with top 1,000 ANOVA-selected genes and Regularized Logistic Regression achieving 100% F1-Macro on test (ANOVA selection done on full cohort before CV).
+    [proj-cw-1] Built RL EV-charging scheduler using Gymnasium + PPO with an interactive React dashboard.
+  ```
+- **PDF Output**: `output_resumes/tailored_aiml_Resume.pdf` (1 page, compiled via Jinja2 + Playwright Chromium).
+  *(Note: Subsequent update `29920be` updated `src/tailoring/selector.py` to select the top 3 projects with all their verified bullets; `pytest` passed `22 passed in 23.98s` after that change.)*
+
+### 4. PII & Secret Scan
+- **Command**: `.\myenv\Scripts\python.exe scripts\check_pii.py docs\PROJECT_STATUS.md`
+- **Result**: Exit code `0` (no PII or webhook secrets detected).
