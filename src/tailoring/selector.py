@@ -60,7 +60,8 @@ def select_facts_for_jd(
     jd_text: str,
     track: TrackType = "aiml",
     max_experience_bullets: int = 6,
-    max_project_bullets: int = 9,
+    max_project_bullets: int = 10,
+    max_projects: int = 3,
 ) -> list[RankedFact]:
     """Select top verified KB facts for the given JD and track within the 1-page budget."""
     jd_kw = extract_jd_keywords(jd_text)
@@ -74,13 +75,22 @@ def select_facts_for_jd(
                 )
     exp_ranked.sort(key=lambda r: r.score, reverse=True)
 
-    proj_ranked: list[RankedFact] = []
+    # Rank projects by best-matching facts, then keep all verified bullets of the top N projects
+    proj_groups: list[tuple[float, list[RankedFact]]] = []
     for slug, proj in store.load_all_projects().items():
-        for fact in proj.facts:
-            if fact.status == "verified":
-                proj_ranked.append(
-                    RankedFact(fact=fact, section=f"project:{slug}", score=score_fact(fact, jd_kw, track))
-                )
-    proj_ranked.sort(key=lambda r: r.score, reverse=True)
+        facts = [
+            RankedFact(fact=fact, section=f"project:{slug}", score=score_fact(fact, jd_kw, track))
+            for fact in proj.facts
+            if fact.status == "verified"
+        ]
+        if facts:
+            facts.sort(key=lambda r: r.score, reverse=True)
+            proj_score = sum(r.score for r in facts[:3]) / min(len(facts), 3)
+            proj_groups.append((proj_score, facts))
+    proj_groups.sort(key=lambda g: g[0], reverse=True)
+
+    proj_ranked: list[RankedFact] = []
+    for _, facts in proj_groups[:max_projects]:
+        proj_ranked.extend(facts)
 
     return exp_ranked[:max_experience_bullets] + proj_ranked[:max_project_bullets]
