@@ -20,4 +20,4 @@ jobs:
           pip install -r requirements.txt
           pip install openai pydantic pyyaml pytest httpx python-dotenv
       - name: Run pytest
-        run: pytest -q
+        run: python -m pytest -q
