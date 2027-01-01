@@ -190,12 +190,27 @@ def import_seed(store: KnowledgeStore, existing_profile_path: str | Path = "sour
         status="shipped",
         tech=["Python", "LangGraph", "MCP", "AWS", "LocalStack", "Ollama", "React", "TypeScript"],
         live_url="https://autonomous-cloud-governance.vercel.app",
+        date="Mar. 2026",
         facts=[
             AtomicFact(
                 id="proj-cg-1",
                 text="Cut cost overrun from 412% to 0% via complexity-aware task routing with agentic circuit breakers achieving 100% budget-enforcement accuracy across 50+ iterations at 0.06 ms latency.",
                 metrics=[Metric(value="0.06 ms", unit="latency", context="100% budget enforcement")],
                 skills=["Python", "LangGraph", "MCP", "AWS", "LocalStack", "Ollama"],
+                tracks=["aiml", "swe"],
+            ),
+            AtomicFact(
+                id="proj-cg-2",
+                text="Reduced token cost-estimation error from 18.4% to <2.1% within 5 adaptive feedback cycles and cut model-routing misalignment by 35% over 50+ runs.",
+                metrics=[Metric(value="<2.1%", unit="estimation_error", context="35% less routing misalignment")],
+                skills=["Python", "LangGraph", "Ollama"],
+                tracks=["aiml", "swe"],
+            ),
+            AtomicFact(
+                id="proj-cg-3",
+                text="Stabilized budget allocation across the multi-agent mesh within 3 control-loop iterations (<0.01% variance).",
+                metrics=[Metric(value="<0.01%", unit="variance", context="3 control-loop iterations")],
+                skills=["Python", "LangGraph", "MCP"],
                 tracks=["aiml", "swe"],
             ),
         ],
@@ -208,6 +223,7 @@ def import_seed(store: KnowledgeStore, existing_profile_path: str | Path = "sour
         status="shipped",
         tech=["Python", "scikit-learn", "Pandas", "NumPy", "g:Profiler"],
         live_url="https://biomarker-discovery-app.vercel.app",
+        date="Dec. 2025",
         facts=[
             AtomicFact(
                 id="proj-rna-1",
@@ -216,6 +232,13 @@ def import_seed(store: KnowledgeStore, existing_profile_path: str | Path = "sour
                 skills=["Python", "scikit-learn", "Pandas", "NumPy"],
                 tracks=["aiml", "ds"],
                 caveat="ANOVA selection done on full cohort before CV",
+            ),
+            AtomicFact(
+                id="proj-rna-2",
+                text="Reduced 20,531 gene features to a 50-gene HGNC-verified biomarker panel and validated biological pathways with g:Profiler enrichment.",
+                metrics=[Metric(value="50-gene", unit="panel", context="HGNC-verified from 20,531 genes")],
+                skills=["Python", "scikit-learn", "Pandas"],
+                tracks=["aiml", "ds"],
             ),
         ],
     )
@@ -227,6 +250,7 @@ def import_seed(store: KnowledgeStore, existing_profile_path: str | Path = "sour
         status="shipped",
         tech=["React", "FastAPI", "Firebase", "XGBoost", "LightGBM", "yfinance", "VADER"],
         live_url="https://stock-view-ebon.vercel.app",
+        date="Jul. 2025",
         facts=[
             AtomicFact(
                 id="proj-sv-1",
@@ -234,6 +258,12 @@ def import_seed(store: KnowledgeStore, existing_profile_path: str | Path = "sour
                 metrics=[Metric(value="67%", unit="directional_accuracy", context="~3% MAPE")],
                 skills=["React", "FastAPI", "Firebase", "XGBoost", "LightGBM", "Python"],
                 tracks=["aiml", "swe", "ds"],
+            ),
+            AtomicFact(
+                id="proj-sv-2",
+                text="Integrated Z-score anomaly detection and VADER sentiment analysis into the production FastAPI backend with React/Firebase frontend.",
+                skills=["React", "FastAPI", "Firebase", "Python"],
+                tracks=["swe", "aiml"],
             ),
         ],
     )

@@ -59,8 +59,8 @@ def select_facts_for_jd(
     store: KnowledgeStore,
     jd_text: str,
     track: TrackType = "aiml",
-    max_experience_bullets: int = 4,
-    max_project_bullets: int = 3,
+    max_experience_bullets: int = 6,
+    max_project_bullets: int = 9,
 ) -> list[RankedFact]:
     """Select top verified KB facts for the given JD and track within the 1-page budget."""
     jd_kw = extract_jd_keywords(jd_text)

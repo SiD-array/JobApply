@@ -111,10 +111,21 @@ def build_source_profile(store: KnowledgeStore, output_path: str | Path = "sourc
         proj_list.append(
             {
                 "name": proj.name,
+                "technologies": proj.tech,
                 "tech_stack": ", ".join(proj.tech),
                 "date": proj.date or "",
                 "url": proj.live_url or proj.repo or "",
                 "bullet_points": verified_bullets,
+            }
+        )
+
+    edu_list = []
+    for edu in profile.get("education", []):
+        edu_list.append(
+            {
+                **edu,
+                "start_date": edu.get("start_date") or edu.get("start", ""),
+                "graduation_year": edu.get("graduation_year") or edu.get("end", ""),
             }
         )
 
@@ -131,7 +142,7 @@ def build_source_profile(store: KnowledgeStore, output_path: str | Path = "sourc
     compiled = {
         "personal_info": personal_info,
         **personal_info,
-        "education": profile.get("education", []),
+        "education": edu_list,
         "experience": exp_list,
         "projects": proj_list,
         "core_skills": [s.name for s in skills if s.fact_ids],

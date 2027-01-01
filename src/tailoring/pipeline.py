@@ -86,7 +86,7 @@ def run_truthful_tailoring(
 
     # 1-page fit loop: drop lowest-ranked bullet until pages <= 1
     score_order = {r.fact.id: r.score for r in ranked}
-    measure = measure_pages_fn or (lambda bs: 1 if len(bs) <= 7 else 2)
+    measure = measure_pages_fn or (lambda bs: 1 if len(bs) <= 15 else 2)
     pages = measure(tailored_bullets)
     while pages > 1 and len(tailored_bullets) > 1:
         lowest_idx = min(
