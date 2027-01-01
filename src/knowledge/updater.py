@@ -116,7 +116,7 @@ def build_source_profile(store: KnowledgeStore, output_path: str | Path = "sourc
             }
         )
 
-    compiled = {
+    personal_info = {
         "name": identity.get("name", ""),
         "location": identity.get("location", ""),
         "email": identity.get("resume_email", ""),
@@ -124,6 +124,11 @@ def build_source_profile(store: KnowledgeStore, output_path: str | Path = "sourc
         "linkedin": identity.get("linkedin", ""),
         "github": identity.get("github", ""),
         "portfolio": identity.get("portfolio", ""),
+    }
+
+    compiled = {
+        "personal_info": personal_info,
+        **personal_info,
         "education": profile.get("education", []),
         "experience": exp_list,
         "projects": proj_list,
