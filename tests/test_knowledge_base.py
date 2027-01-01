@@ -24,8 +24,10 @@ def test_seed_import_and_build_profile(tmp_path):
     out_json = tmp_path / "source_profile.json"
     compiled = build_source_profile(store, out_json)
     assert compiled["email"] == "sid.work0403@gmail.com"
-    assert len(compiled["experience"]) == 1
-    assert compiled["experience"][0]["end_date"] == "2026-10"
+    assert len(compiled["experience"]) == 3
+    assert len(compiled["projects"]) == 7
+    bsh_exp = next(e for e in compiled["experience"] if "BSH" in e["company"])
+    assert bsh_exp["end_date"] == "2026-10"
     assert json.loads(out_json.read_text(encoding="utf-8"))["name"] == "Siddharth Bhople"
 
 

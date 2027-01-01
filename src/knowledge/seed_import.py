@@ -116,6 +116,50 @@ def import_seed(store: KnowledgeStore, existing_profile_path: str | Path = "sour
     )
     store.save_experience("bsh", bsh)
 
+    rit_grader = ExperienceEntry(
+        org="Rochester Institute of Technology",
+        role="Grader, CSCI-243 The Mechanics of Programming",
+        location="Rochester, NY",
+        start="2026-01",
+        end="2026-04",
+        is_current=False,
+        facts=[
+            AtomicFact(
+                id="rit-grader-1",
+                text="Graded C/systems programming assignments and provided technical feedback for CSCI-243 The Mechanics of Programming.",
+                skills=["C/C++"],
+                tracks=["swe"],
+            ),
+        ],
+    )
+    store.save_experience("rit_grader", rit_grader)
+
+    verzeo = ExperienceEntry(
+        org="Verzeo EduTech",
+        role="Machine Learning Intern",
+        location="Indore, India",
+        start="2021-05",
+        end="2021-07",
+        is_current=False,
+        facts=[
+            AtomicFact(
+                id="verzeo-1",
+                text="Trained Naive Bayes, SVM, and Logistic Regression text classifiers achieving 71% accuracy (15% above untrained baseline) while cutting sparse features by 30% and training time by 25%.",
+                metrics=[Metric(value="71%", unit="accuracy", context="15% above baseline")],
+                skills=["Python", "scikit-learn"],
+                tracks=["aiml", "ds"],
+            ),
+            AtomicFact(
+                id="verzeo-2",
+                text="Built content-based movie recommender over 5,000+ records returning top-5 results in <1 s per query, and dashboards cutting manual analysis/reporting effort by 50%.",
+                metrics=[Metric(value="<1 s", unit="latency", context="5,000+ records")],
+                skills=["Python", "Pandas"],
+                tracks=["aiml", "swe", "ds"],
+            ),
+        ],
+    )
+    store.save_experience("verzeo", verzeo)
+
     sensorlens = ProjectEntry(
         slug="sensorlens",
         name="SensorLens",
@@ -158,14 +202,112 @@ def import_seed(store: KnowledgeStore, existing_profile_path: str | Path = "sour
     )
     store.save_project(cloud_gov)
 
+    rnaseq = ProjectEntry(
+        slug="rnaseq-biomarker-discovery",
+        name="RNA-Seq Cancer Biomarker Discovery",
+        status="shipped",
+        tech=["Python", "scikit-learn", "Pandas", "NumPy", "g:Profiler"],
+        live_url="https://biomarker-discovery-app.vercel.app",
+        facts=[
+            AtomicFact(
+                id="proj-rna-1",
+                text="Analyzed 5 TCGA tumor types (801 samples, 20,531 genes) with top 1,000 ANOVA-selected genes and Regularized Logistic Regression achieving 100% F1-Macro on test (ANOVA selection done on full cohort before CV).",
+                metrics=[Metric(value="100%", unit="F1-Macro", context="801 samples, 50-gene HGNC panel")],
+                skills=["Python", "scikit-learn", "Pandas", "NumPy"],
+                tracks=["aiml", "ds"],
+                caveat="ANOVA selection done on full cohort before CV",
+            ),
+        ],
+    )
+    store.save_project(rnaseq)
+
+    stockview = ProjectEntry(
+        slug="stockview",
+        name="StockView",
+        status="shipped",
+        tech=["React", "FastAPI", "Firebase", "XGBoost", "LightGBM", "yfinance", "VADER"],
+        live_url="https://stock-view-ebon.vercel.app",
+        facts=[
+            AtomicFact(
+                id="proj-sv-1",
+                text="Built 5-model stock forecasting platform (chronological 80/20 holdout across AAPL/MSFT/TSLA/GOOGL/AMZN) with LightGBM achieving 67% directional accuracy and ~3% MAPE (peak 81.8% on AMZN, 1.31% MAPE).",
+                metrics=[Metric(value="67%", unit="directional_accuracy", context="~3% MAPE")],
+                skills=["React", "FastAPI", "Firebase", "XGBoost", "LightGBM", "Python"],
+                tracks=["aiml", "swe", "ds"],
+            ),
+        ],
+    )
+    store.save_project(stockview)
+
+    signlens = ProjectEntry(
+        slug="signlens",
+        name="SignLens",
+        status="in_progress",
+        tech=["MediaPipe", "TensorFlow", "Python"],
+        facts=[
+            AtomicFact(
+                id="proj-sign-1",
+                text="Built real-time ASL recognition pipeline using MediaPipe 126-dim hand landmarks and TensorFlow LSTM over 30-frame windows on WLASL100.",
+                skills=["MediaPipe", "TensorFlow", "Python"],
+                tracks=["aiml"],
+            ),
+        ],
+    )
+    store.save_project(signlens)
+
+    fabflow = ProjectEntry(
+        slug="fabflow",
+        name="FabFlow",
+        status="shipped",
+        tech=["Python", "Gymnasium"],
+        repo="https://github.com/SiD-array/FabFlow",
+        facts=[
+            AtomicFact(
+                id="proj-fab-1",
+                text="Developed reinforcement learning semiconductor fab scheduling environment and agent.",
+                skills=["Python", "Gymnasium"],
+                tracks=["aiml", "swe"],
+            ),
+        ],
+    )
+    store.save_project(fabflow)
+
+    chargewise = ProjectEntry(
+        slug="chargewise",
+        name="ChargeWise",
+        status="shipped",
+        tech=["Python", "Gymnasium", "PPO", "React"],
+        repo="https://github.com/SiD-array/ChargeWise",
+        facts=[
+            AtomicFact(
+                id="proj-cw-1",
+                text="Built RL EV-charging scheduler using Gymnasium + PPO with an interactive React dashboard.",
+                skills=["Python", "Gymnasium", "PPO", "React"],
+                tracks=["aiml", "swe"],
+            ),
+        ],
+    )
+    store.save_project(chargewise)
+
     store.save_skills(
         [
-            SkillEvidence(name="Python", category="Languages", fact_ids=["bsh-tdms-1", "bsh-tdms-2", "proj-sl-1", "proj-cg-1"]),
-            SkillEvidence(name="PyTorch", category="ML/AI", fact_ids=["bsh-f2c-1", "bsh-f2c-2"]),
-            SkillEvidence(name="FastAPI", category="Web/Backend", fact_ids=["bsh-f2c-1", "proj-sl-1", "proj-sl-2"]),
-            SkillEvidence(name="React", category="Web/Backend", fact_ids=["proj-sl-1", "proj-sl-2"]),
+            SkillEvidence(name="Python", category="Languages", fact_ids=["bsh-tdms-1", "bsh-tdms-2", "proj-sl-1", "proj-cg-1", "proj-rna-1", "proj-sv-1"]),
+            SkillEvidence(name="C/C++", category="Languages", fact_ids=["rit-grader-1"]),
             SkillEvidence(name="TypeScript", category="Languages", fact_ids=["proj-sl-1", "proj-sl-2"]),
+            SkillEvidence(name="PyTorch", category="ML/AI", fact_ids=["bsh-f2c-1", "bsh-f2c-2"]),
+            SkillEvidence(name="TensorFlow", category="ML/AI", fact_ids=["proj-sign-1"]),
+            SkillEvidence(name="scikit-learn", category="ML/AI", fact_ids=["verzeo-1", "proj-rna-1"]),
+            SkillEvidence(name="XGBoost", category="ML/AI", fact_ids=["proj-sv-1"]),
+            SkillEvidence(name="LightGBM", category="ML/AI", fact_ids=["proj-sv-1"]),
+            SkillEvidence(name="OpenCV", category="ML/AI", fact_ids=["bsh-f2c-1", "bsh-f2c-2"]),
+            SkillEvidence(name="MediaPipe", category="ML/AI", fact_ids=["proj-sign-1"]),
             SkillEvidence(name="LangGraph", category="ML/AI", fact_ids=["proj-cg-1"]),
+            SkillEvidence(name="Gymnasium", category="ML/AI", fact_ids=["proj-fab-1", "proj-cw-1"]),
+            SkillEvidence(name="FastAPI", category="Web/Backend", fact_ids=["bsh-f2c-1", "proj-sl-1", "proj-sl-2", "proj-sv-1"]),
+            SkillEvidence(name="React", category="Web/Backend", fact_ids=["proj-sl-1", "proj-sl-2", "proj-sv-1", "proj-cw-1"]),
+            SkillEvidence(name="Pandas", category="Data", fact_ids=["bsh-tdms-1", "verzeo-2", "proj-rna-1"]),
+            SkillEvidence(name="NumPy", category="Data", fact_ids=["bsh-tdms-1", "bsh-tdms-2", "proj-sl-1", "proj-rna-1"]),
+            SkillEvidence(name="SciPy", category="Data", fact_ids=["bsh-tdms-1", "bsh-tdms-2", "proj-sl-1"]),
         ]
     )
 
