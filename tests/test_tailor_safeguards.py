@@ -15,9 +15,26 @@ from src.tailor_llm import merge_tailored_resume
 class TestTailorSafeguards(unittest.TestCase):
 
     def setUp(self):
-        # Load Siddharth's master profile
-        with open("source_profile.json", "r", encoding="utf-8") as f:
-            self.source_profile = json.load(f)
+        # Self-contained fixture so CI and fresh clones don't depend on git-ignored source_profile.json
+        self.source_profile = {
+            "name": "Alex Rivera",
+            "location": "Austin, TX, USA",
+            "email": "alex.rivera@example.com",
+            "core_skills": ["Python", "AWS", "FastAPI", "LangGraph"],
+            "experience": [
+                {
+                    "company": "BSH Hausgeräte GmbH (Bosch Group)",
+                    "role": "AI/ML Engineering Intern, Pre-Development",
+                    "bullet_points": ["Built TDMS pipeline in Python."],
+                }
+            ],
+            "projects": [
+                {
+                    "name": "Autonomous Cloud Governance",
+                    "bullet_points": ["Cut cost overrun from 412% to 0%."],
+                }
+            ],
+        }
 
         # Mock valid LLM response matching prompt schema
         self.valid_response = {
