@@ -138,6 +138,39 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(json.dumps({"error": "Resume PDF not yet compiled"}).encode("utf-8"))
 
+        # 6. API: Candidate Knowledge Base pending changes
+        elif self.path == "/api/kb/pending":
+            from src.knowledge.store import KnowledgeStore
+
+            store = KnowledgeStore(os.path.join(PROJECT_ROOT, "knowledge", "private"))
+            pending = [c.model_dump() for c in store.load_pending_changes() if c.status == "pending"]
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(json.dumps(pending).encode("utf-8"))
+
+        # 7. API: LLM Gateway Usage Logs
+        elif self.path == "/api/llm/usage":
+            import sqlite3
+
+            db_path = os.path.join(PROJECT_ROOT, "data", "llm_gateway.db")
+            rows = []
+            if os.path.exists(db_path):
+                with sqlite3.connect(db_path) as conn:
+                    conn.row_factory = sqlite3.Row
+                    rows = [
+                        dict(r)
+                        for r in conn.execute(
+                            "SELECT ts, task, provider, model_requested, model_served, latency_ms, prompt_tokens, completion_tokens, success FROM llm_call_logs ORDER BY id DESC LIMIT 100"
+                        ).fetchall()
+                    ]
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(json.dumps(rows).encode("utf-8"))
+
         # Static Files
         else:
             super().do_GET()
@@ -152,6 +185,26 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         import urllib.parse
         clean_path = urllib.parse.urlparse(self.path).path.rstrip("/")
+
+        # Knowledge Base: Approve/Reject pending change
+        if clean_path == "/api/kb/resolve":
+            from src.knowledge.store import KnowledgeStore
+
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            payload = json.loads(post_data) if post_data.strip() else {}
+            store = KnowledgeStore(os.path.join(PROJECT_ROOT, "knowledge", "private"))
+            ok = store.resolve_change(
+                payload.get("id", ""),
+                payload.get("decision", "reject"),
+                edited_text=payload.get("edited_text"),
+            )
+            self.send_response(200 if ok else 404)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(json.dumps({"ok": ok}).encode("utf-8"))
+            return
 
         # 1-Click Discovery Trigger API
         if clean_path in ["/api/trigger-discovery", "/api/discovery/start"]:

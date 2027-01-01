@@ -274,6 +274,78 @@
     // ─────────────────────────────────────────────────────────
     // App root
     // ─────────────────────────────────────────────────────────
+    function KnowledgeAndLLMTab() {
+      const [pending, setPending] = useState([]);
+      const [usage, setUsage] = useState([]);
+
+      const loadData = () => {
+        fetch('/api/kb/pending').then(r => r.json()).then(setPending).catch(() => {});
+        fetch('/api/llm/usage').then(r => r.json()).then(setUsage).catch(() => {});
+      };
+
+      useEffect(() => { loadData(); }, []);
+
+      const resolveChange = (id, decision) => {
+        fetch('/api/kb/resolve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, decision })
+        }).then(() => loadData()).catch(() => {});
+      };
+
+      return (
+        <div>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: 16 }}>Candidate Knowledge Base — Pending Review</h2>
+          {pending.length === 0 ? (
+            <div style={{ color: '#94a3b8', marginBottom: 24 }}>No pending KB changes.</div>
+          ) : (
+            <div style={{ display: 'grid', gap: 12, marginBottom: 28 }}>
+              {pending.map(item => (
+                <div key={item.id} style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, padding: 14 }}>
+                  <div style={{ fontSize: '0.8rem', color: '#38bdf8', marginBottom: 4 }}>{item.id} · {item.target_file} ({item.action})</div>
+                  <div style={{ fontSize: '0.92rem', marginBottom: 10 }}>{item.fact ? item.fact.text : item.reason}</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button onClick={() => resolveChange(item.id, 'approve')} style={{ background: '#16a34a', color: '#fff', border: 'none', borderRadius: 6, padding: '6px 12px', cursor: 'pointer' }}>Approve</button>
+                    <button onClick={() => resolveChange(item.id, 'reject')} style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: 6, padding: '6px 12px', cursor: 'pointer' }}>Reject</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: 12 }}>LLM Gateway Usage (Recent 100 Calls)</h2>
+          {usage.length === 0 ? (
+            <div style={{ color: '#94a3b8' }}>No LLM calls logged yet in data/llm_gateway.db.</div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+                <thead>
+                  <tr style={{ textAlign: 'left', borderBottom: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8' }}>
+                    <th style={{ padding: 8 }}>Task</th>
+                    <th style={{ padding: 8 }}>Provider</th>
+                    <th style={{ padding: 8 }}>Served Model</th>
+                    <th style={{ padding: 8 }}>Latency</th>
+                    <th style={{ padding: 8 }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usage.map((u, idx) => (
+                    <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                      <td style={{ padding: 8 }}>{u.task}</td>
+                      <td style={{ padding: 8 }}>{u.provider}</td>
+                      <td style={{ padding: 8 }}>{u.model_served || u.model_requested}</td>
+                      <td style={{ padding: 8 }}>{u.latency_ms} ms</td>
+                      <td style={{ padding: 8, color: u.success ? '#4ade80' : '#f87171' }}>{u.success ? 'OK' : 'FAIL'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     function App() {
       const [activeTab,         setActiveTab]         = useState('datasheet');
       const [applications,      setApplications]      = useState([]);
@@ -393,6 +465,7 @@
         { id: 'dashboard', label: 'Overview' },
         { id: 'insights',  label: 'Insights' },
         { id: 'resumes',   label: 'Resumes' },
+        { id: 'knowledge', label: 'Knowledge & LLM' },
       ];
 
       return (
@@ -450,6 +523,7 @@
               <InsightsTab insights={insights} applications={applications} />
             )}
             {activeTab === 'resumes' && <ResumesTab applications={applications} />}
+            {activeTab === 'knowledge' && <KnowledgeAndLLMTab />}
           </main>
 
           {/* Modals */}
