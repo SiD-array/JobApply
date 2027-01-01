@@ -17,9 +17,14 @@ class _MockLLM:
         self.calls = 0
 
     def complete(self, messages, *, task, json_schema=None, **kwargs):
+        import re
+
         self.calls += 1
-        ranked = select_facts_for_jd(self.store, "Python PyTorch FastAPI React")
-        items = [BulletItemSchema(fact_id=r.fact.id, text=r.fact.text) for r in ranked]
+        prompt_text = messages[0]["content"]
+        items = [
+            BulletItemSchema(fact_id=fid, text=txt)
+            for fid, txt in re.findall(r"^- \[([^\]]+)\] (.+)$", prompt_text, re.MULTILINE)
+        ]
         if self.inject_bad_first and self.calls == 1 and items:
             items[0] = BulletItemSchema(
                 fact_id=items[0].fact_id,
